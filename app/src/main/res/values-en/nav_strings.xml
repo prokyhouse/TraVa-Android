@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_popular_short">Popular</string>
+    <string name="nav_soon_short">Soon</string>
+    <string name="nav_top_short">Top</string>
+    <string name="nav_sections">Sections · %1$s</string>
+    <string name="next_page">Next page</string>
+</resources>

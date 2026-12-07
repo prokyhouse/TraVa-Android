@@ -1,9 +1,42 @@
+# Gradle
+.gradle/
+build/
+
+# Kotlin
+.kotlin/
+
+# Android
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+/app/release/
+
+# Signing
+*.jks
+*.keystore
+keystore.properties
+
+# Android Studio / IntelliJ
 *.iml
-.gradle
-/local.properties
-/.idea
+.idea/
+.navigation/
+
+# Logs
+*.log
+*.hprof
+
+# OS
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+Thumbs.db
+
+# Assistant tooling
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+.codex/
+AGENTS.md

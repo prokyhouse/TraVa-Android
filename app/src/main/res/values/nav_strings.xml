@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_popular_short">Хиты</string>
+    <string name="nav_soon_short">Скоро</string>
+    <string name="nav_top_short">Лучшие</string>
+    <string name="nav_sections">Разделы · %1$s</string>
+    <string name="next_page">Следующая страница</string>
+</resources>
