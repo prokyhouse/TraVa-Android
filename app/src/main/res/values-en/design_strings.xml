@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="design_catalog_empty">Nothing here yet</string>
+    <string name="design_loading">Loading catalog</string>
+    <string name="design_unavailable">Unavailable</string>
+    <string name="design_no_votes">No ratings yet</string>
+    <string name="design_rating">TMDB · %1$s out of 10</string>
+    <string name="design_score_unavailable">Rating unavailable</string>
+    <string name="design_person">Person</string>
+    <string name="design_popularity">Popularity on TMDB</string>
+    <string name="design_popularity_note">An indicator of interest in this person on TMDB.</string>
+    <string name="design_section_error">Some details couldn’t be loaded.</string>
+</resources>

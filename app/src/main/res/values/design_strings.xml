@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="design_catalog_empty">Пока ничего нет</string>
+    <string name="design_loading">Загрузка каталога</string>
+    <string name="design_unavailable">Нет данных</string>
+    <string name="design_no_votes">Нет оценок</string>
+    <string name="design_rating">TMDB · %1$s из 10</string>
+    <string name="design_score_unavailable">Оценка недоступна</string>
+    <string name="design_person">Персона</string>
+    <string name="design_popularity">Популярность на TMDB</string>
+    <string name="design_popularity_note">Показатель интереса к персоне на TMDB.</string>
+    <string name="design_section_error">Не удалось загрузить часть сведений.</string>
+</resources>
