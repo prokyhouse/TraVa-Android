@@ -9,6 +9,7 @@ import android.view.ViewGroup;
 import android.widget.ProgressBar;
 
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -55,7 +56,7 @@ public class UpcomingFragment extends Fragment {
         progressBar = v.findViewById(R.id.progress_bar);
 
         MovieQueryTask movieAsync = new MovieQueryTask();
-        movieAsync.execute(Constants.UPCOMING_URL);
+        movieAsync.execute(Networking.buildUrl(getResources(), Constants.UPCOMING_URL));
 
         recyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -71,7 +72,7 @@ public class UpcomingFragment extends Fragment {
 
                             page++;
                             MovieQueryTask movieAsync = new MovieQueryTask();
-                            movieAsync.execute(Constants.UPCOMING_URL, String.valueOf(page));
+                            movieAsync.execute(Networking.buildUrl(getResources(), Constants.UPCOMING_URL, String.valueOf(page)));
 
                             showProgressBar();
                         }
@@ -91,7 +92,8 @@ public class UpcomingFragment extends Fragment {
     }
 
     @SuppressLint("StaticFieldLeak")
-    public class MovieQueryTask extends AsyncTask<String, Movie, Void> {
+    public class MovieQueryTask extends AsyncTask<URL, Movie, Void> {
+        private final Lifecycle requestLifecycle = getViewLifecycleOwner().getLifecycle();
 
         @Override
         protected void onPreExecute() {
@@ -99,15 +101,9 @@ public class UpcomingFragment extends Fragment {
         }
 
         @Override
-        protected Void doInBackground(String... params) {
+        protected Void doInBackground(URL... urls) {
 
-            String queryUrl = params[0];
-            String page = null;
-            if (params.length > 1) {
-                page = params[1];
-            }
-
-            URL url = Networking.buildUrl(queryUrl, page);
+            URL url = urls[0];
             String coverImage, movieName, movieNameOriginal, movieYear, movieOverview;
             String jsonResult = "";
             long movieId;
@@ -121,7 +117,7 @@ public class UpcomingFragment extends Fragment {
                     coverImage = movie.getString("poster_path");
                     movieName = movie.getString("title");
                     movieNameOriginal = movie.getString("original_title");
-                    movieYear = "Год: " + movie.getString("release_date").split("-")[0];
+                    movieYear = movie.getString("release_date").split("-")[0];
                     movieId = movie.getLong("id");
                     movieOverview = movie.getString("overview");
 
@@ -137,12 +133,14 @@ public class UpcomingFragment extends Fragment {
 
         @Override
         protected void onProgressUpdate(Movie... values) {
+            if (requestLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
             movieList.add(values[0]);
             mMovieAdapter.notifyDataSetChanged();
         }
 
         @Override
         protected void onPostExecute(Void aVoid) {
+            if (requestLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
             hideProgressBar();
             loading = true;
         }

@@ -10,19 +10,28 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.core.os.ConfigurationCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 
 import com.google.android.material.appbar.CollapsingToolbarLayout;
 import com.squareup.picasso.Picasso;
 
 import org.json.JSONObject;
 
+import java.math.BigDecimal;
 import java.net.URL;
+import java.text.DateFormat;
+import java.text.NumberFormat;
+import java.text.ParsePosition;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 import ru.myitschool.travamd.R;
-import ru.myitschool.travamd.models.Movie;
 import ru.myitschool.travamd.utils.Constants;
 import ru.myitschool.travamd.utils.Networking;
+import ru.myitschool.travamd.utils.Utils;
 
 
 public class ActorFragment extends Fragment {
@@ -33,11 +42,6 @@ public class ActorFragment extends Fragment {
 
     private String id = "";
     private String poster = "";
-    //В случае отсутствия данных об Актере, будет выведена соответствующая информация.
-    private String name = Constants.NOT_FOUND;
-    private String birthday = Constants.NOT_FOUND;
-    private String place_of_birth = Constants.NOT_FOUND;
-    private String popularity = Constants.NOT_FOUND;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -55,9 +59,14 @@ public class ActorFragment extends Fragment {
         //Получение данных из предыдущего фрагмента.
         Bundle bundle = getArguments();
 
+        String unavailable = getString(R.string.catalog_unavailable);
+        String name = unavailable;
+        Birtday.setText(unavailable);
+        PlaceOfBirth.setText(unavailable);
+        Popularity.setText(unavailable);
         if (bundle != null) {
             id = bundle.getString("ID");
-            name = bundle.getString("Name");
+            name = bundle.getString("Name", unavailable);
             poster = bundle.getString("ProfilePath");
             Log.d("ID", id);
         }
@@ -70,54 +79,58 @@ public class ActorFragment extends Fragment {
 
         //Получение дополнительных данных, помимо имени и фотографии Актера.
         ActorQueryTask actorAsync = new ActorQueryTask();
-        actorAsync.execute("" + Constants.ACTOR_URL + id);
+        actorAsync.execute(Networking.buildUrl(getResources(), Constants.ACTOR_URL + id));
 
         return v;
     }
 
 
     @SuppressLint("StaticFieldLeak")
-    public class ActorQueryTask extends AsyncTask<String, Movie, Void> {
+    private class ActorQueryTask extends AsyncTask<URL, Void, JSONObject> {
+        private final Lifecycle requestLifecycle = getViewLifecycleOwner().getLifecycle();
 
         @Override
-        protected void onPreExecute() {
-        }
-
-        @Override
-        protected Void doInBackground(String... params) {
-
-            String queryUrl = params[0];
-            URL url = Networking.buildUrl(queryUrl);
-            String jsonResult;
-
+        protected JSONObject doInBackground(URL... urls) {
             try {
-
-                jsonResult = Networking.getJson(url);
-                JSONObject json = new JSONObject(jsonResult);
-                birthday = json.getString("birthday");
-                place_of_birth = json.getString("place_of_birth");
-                popularity = json.getString("popularity");
-
+                return new JSONObject(Networking.getJson(urls[0]));
             } catch (Exception e) {
                 e.printStackTrace();
+                return null;
             }
-
-            return null;
         }
 
         @Override
-        protected void onProgressUpdate(Movie... values) {
+        protected void onPostExecute(JSONObject actor) {
+            if (requestLifecycle.getCurrentState() == Lifecycle.State.DESTROYED || actor == null) return;
 
+            String unavailable = getString(R.string.catalog_unavailable);
+            Locale locale = ConfigurationCompat.getLocales(getResources().getConfiguration()).get(0);
+            String name = Utils.optionalText(actor, "name", unavailable);
+            Name.setText(name);
+            NameHeader.setTitle(name);
+            PlaceOfBirth.setText(Utils.optionalText(actor, "place_of_birth", unavailable));
+            Birtday.setText(formatBirthday(Utils.optionalText(actor, "birthday", ""), locale, unavailable));
+            Popularity.setText(formatPopularity(Utils.optionalText(actor, "popularity", ""), locale, unavailable));
         }
+    }
 
-        @Override
-        protected void onPostExecute(Void aVoid) {
+    private static String formatBirthday(String value, Locale locale, String fallback) {
+        SimpleDateFormat input = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT);
+        input.setLenient(false);
+        ParsePosition position = new ParsePosition(0);
+        Date date = input.parse(value, position);
+        if (date == null || position.getIndex() != value.length()) return fallback;
+        return DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(date);
+    }
 
-            Birtday.setText(birthday);
-            PlaceOfBirth.setText(place_of_birth);
-            Popularity.setText(popularity);
-
-
+    private static String formatPopularity(String value, Locale locale, String fallback) {
+        try {
+            BigDecimal number = new BigDecimal(value);
+            NumberFormat format = NumberFormat.getNumberInstance(locale);
+            format.setMaximumFractionDigits(Math.max(number.scale(), 0));
+            return format.format(number);
+        } catch (NumberFormatException ignored) {
+            return fallback;
         }
     }
 }

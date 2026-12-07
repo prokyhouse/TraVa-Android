@@ -12,6 +12,7 @@ import android.widget.ToggleButton;
 
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -47,9 +48,6 @@ public class MainFragment extends Fragment {
 
     ToggleButton LikePop, LikeTheatre, LikeRec;
     final Random random = new Random();
-    String coverImageRec = "";
-    String movieNameRec = "";
-    String movieOverviewRec = "";
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -93,24 +91,22 @@ public class MainFragment extends Fragment {
     }
 
     private void loadInTheatreMovie() {
-        MovieInTheatreQueryTask movieInTheatreAsync = new MovieInTheatreQueryTask(Constants.IN_THEATRE_URL);
-        movieInTheatreAsync.execute(Constants.IN_THEATRE_URL);
+        MovieInTheatreQueryTask movieInTheatreAsync = new MovieInTheatreQueryTask();
+        movieInTheatreAsync.execute(Networking.buildUrl(getResources(), Constants.IN_THEATRE_URL));
     }
 
     private void loadPopularMovie() {
-        MoviePopularQueryTask moviePopularAsync = new MoviePopularQueryTask(Constants.POPULAR_URL);
-        moviePopularAsync.execute(Constants.POPULAR_URL);
+        MoviePopularQueryTask moviePopularAsync = new MoviePopularQueryTask();
+        moviePopularAsync.execute(Networking.buildUrl(getResources(), Constants.POPULAR_URL));
     }
 
 
     @SuppressLint("StaticFieldLeak")
-    private class MoviePopularQueryTask extends AsyncTask<String, Movie, Void> {
-        private final String mQueryUrl;
-
-        public MoviePopularQueryTask(String queryURL) {
-
-            mQueryUrl = queryURL;
-        }
+    private class MoviePopularQueryTask extends AsyncTask<URL, Movie, Void> {
+        private final Lifecycle requestLifecycle = getViewLifecycleOwner().getLifecycle();
+        private String coverImageRec = "";
+        private String movieNameRec = "";
+        private String movieOverviewRec = "";
 
         @Override
         protected void onPreExecute() {
@@ -118,9 +114,9 @@ public class MainFragment extends Fragment {
         }
 
         @Override
-        protected Void doInBackground(String... params) {
+        protected Void doInBackground(URL... urls) {
 
-            URL url = Networking.buildUrl(mQueryUrl);
+            URL url = urls[0];
             String coverImage, movieName, movieNameOriginal, movieYear, movieOverview;
             String jsonResult = "";
 
@@ -136,7 +132,7 @@ public class MainFragment extends Fragment {
                     coverImage = movie.getString("poster_path");
                     movieName = movie.getString("title");
                     movieNameOriginal = movie.getString("original_title");
-                    movieYear = "Год: " + movie.getString("release_date").split("-")[0];
+                    movieYear = movie.getString("release_date").split("-")[0];
                     movieId = movie.getLong("id");
                     movieOverview = movie.getString("overview");
 
@@ -162,6 +158,7 @@ public class MainFragment extends Fragment {
 
         @Override
         protected void onProgressUpdate(Movie... values) {
+            if (requestLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
             mMovieHorizontalAdapter.add(values[0], false);
             movieListPopular.add(values[0]);
             movieAdapterPopular.notifyDataSetChanged();
@@ -171,6 +168,7 @@ public class MainFragment extends Fragment {
 
         @Override
         protected void onPostExecute(Void aVoid) {
+            if (requestLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
             RecTitle.setText(movieNameRec);
             RecDesc.setText(movieOverviewRec);
             Picasso.get()
@@ -185,13 +183,8 @@ public class MainFragment extends Fragment {
     }
 
     @SuppressLint("StaticFieldLeak")
-    private class MovieInTheatreQueryTask extends AsyncTask<String, Movie, Void> {
-        private final String mQueryUrl;
-
-        public MovieInTheatreQueryTask(String queryURL) {
-
-            mQueryUrl = queryURL;
-        }
+    private class MovieInTheatreQueryTask extends AsyncTask<URL, Movie, Void> {
+        private final Lifecycle requestLifecycle = getViewLifecycleOwner().getLifecycle();
 
         @Override
         protected void onPreExecute() {
@@ -199,9 +192,9 @@ public class MainFragment extends Fragment {
         }
 
         @Override
-        protected Void doInBackground(String... params) {
+        protected Void doInBackground(URL... urls) {
 
-            URL url = Networking.buildUrl(mQueryUrl);
+            URL url = urls[0];
             String coverImage, movieName, movieNameOriginal, movieYear, movieOverview;
             String jsonResult = "";
             long movieId;
@@ -215,7 +208,7 @@ public class MainFragment extends Fragment {
                     coverImage = movie.getString("poster_path");
                     movieName = movie.getString("title");
                     movieNameOriginal = movie.getString("original_title");
-                    movieYear = "Год: " + movie.getString("release_date").split("-")[0];
+                    movieYear = movie.getString("release_date").split("-")[0];
                     movieId = movie.getLong("id");
                     movieOverview = movie.getString("overview");
 
@@ -232,6 +225,7 @@ public class MainFragment extends Fragment {
 
         @Override
         protected void onProgressUpdate(Movie... values) {
+            if (requestLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
             mMovieHorizontalAdapter.add(values[0], false);
             movieListInTheatre.add(values[0]);
             movieAdapterInTheatre.notifyDataSetChanged();

@@ -5,11 +5,13 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.fragment.app.Fragment;
 
 import com.google.android.material.appbar.AppBarLayout;
 
+import ru.myitschool.travamd.BuildConfig;
 import ru.myitschool.travamd.R;
 
 //Фрагмент, содержащий базовые компоненты, такие как AppbarLayout, CollapsingToolbarLayout и CoordinatorLayout.
@@ -29,6 +31,8 @@ public class AboutFragment extends Fragment implements AppBarLayout.OnOffsetChan
                 false);
 
         AppBarLayout appbarLayout = v.findViewById(R.id.materialup_appbar);
+        TextView version = v.findViewById(R.id.app_version);
+        version.setText(getString(R.string.App_ver, BuildConfig.VERSION_NAME));
         mProfileImage = v.findViewById(R.id.materialup_profile_image);
 
         appbarLayout.addOnOffsetChangedListener(this);

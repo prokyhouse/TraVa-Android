@@ -11,6 +11,7 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -68,12 +69,12 @@ public class LikeFragment extends Fragment {
 
         //Загрузка данных для каждого фильма.
         for (long movie : movies) {
-            new MovieQueryTask().execute(Constants.BASE_URL + movie);
+            new MovieQueryTask().execute(Networking.buildUrl(getResources(), Constants.BASE_URL + movie));
         }
         //Если в списке нет фильмов.
         if (movies.length == 0) {
             textViewInfo.setVisibility(View.VISIBLE);
-            textViewInfo.setText("Ваш список пуст.");
+            textViewInfo.setText(R.string.catalog_favorites_empty);
         }
 
     }
@@ -93,21 +94,16 @@ public class LikeFragment extends Fragment {
     }
 
     @SuppressLint("StaticFieldLeak")
-    private class MovieQueryTask extends AsyncTask<String, Movie, Void> {
+    private class MovieQueryTask extends AsyncTask<URL, Movie, Void> {
+        private final Lifecycle requestLifecycle = getViewLifecycleOwner().getLifecycle();
         @Override
         protected void onPreExecute() {
             showProgressBar();
         }
 
         @Override
-        protected Void doInBackground(String... params) {
-            String queryUrl = params[0];
-            String page = null;
-            if (params.length > 1) {
-                page = params[1];
-            }
-
-            URL url = Networking.buildUrl(queryUrl, page);
+        protected Void doInBackground(URL... urls) {
+            URL url = urls[0];
             String coverImage, movieName, movieNameOriginal, movieYear, movieOverview;
             String jsonResult = "";
             long movieId;
@@ -118,7 +114,7 @@ public class LikeFragment extends Fragment {
                 coverImage = json.getString("poster_path");
                 movieName = json.getString("title");
                 movieNameOriginal = json.getString("original_title");
-                movieYear = "Год: " + json.getString("release_date").split("-")[0];
+                movieYear = json.getString("release_date").split("-")[0];
                 movieId = json.getLong("id");
                 movieOverview = json.getString("overview");
 
@@ -135,11 +131,13 @@ public class LikeFragment extends Fragment {
 
         @Override
         protected void onProgressUpdate(Movie... values) {
+            if (requestLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
             mMovieHorizontalAdapter.add(values[0], Database.isMovieExist(getContext(), values[0].getMovieId()));
         }
 
         @Override
         protected void onPostExecute(Void aVoid) {
+            if (requestLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
             hideProgressBar();
             textViewInfo.setVisibility(View.GONE);
         }

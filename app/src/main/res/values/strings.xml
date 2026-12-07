@@ -1,39 +1,39 @@
 <resources>
-    <string name="app_name">TraVa</string>
-
-    <!-- Navigation Drawer-->
+    <string name="app_name" translatable="false">TraVa</string>
     <string name="info_fr_pop">Популярное</string>
     <string name="info_fr_soon">Скоро</string>
     <string name="info_fr_top">Лучшие фильмы</string>
     <string name="info_fr_series">Сериалы</string>
     <string name="info_aboutfr">О Траве</string>
-
-    <string name="text_header">Text</string>
-
-    <string name="header_about">About</string>
-
+    <string name="text_header">Текст</string>
+    <string name="header_about">О приложении</string>
     <string name="lorem">Что-то здесь как-то пусто. Зайди в другой раз :)</string>
-
-    <string name="App_ver">Версия 1.0</string>
+    <string name="App_ver">Версия %1$s</string>
     <string name="App_ver_header">О приложении</string>
-
-    <string name="App_about">
-		ТраВа (TraVa) - это спасательный круг для тех, кто не умеет плавать в море фильмов и сериалов.\n\n
-
-		Пока приложение находится на стадии разработки, но подождите, мы Вас еще удивим!
-
-		\n\n Enjoy
-	</string>
-
-
-    <string name="open_drawer">open</string>
-    <string name="close_drawer">close</string>
+    <string name="App_about">ТраВа (TraVa) — это спасательный круг для тех, кто не умеет плавать в море фильмов и сериалов.\n\nПока приложение находится на стадии разработки, но подождите, мы Вас ещё удивим!\n\nПриятного просмотра!</string>
+    <string name="open_drawer">Открыть меню навигации</string>
+    <string name="close_drawer">Закрыть меню навигации</string>
     <string name="loading">Загрузка</string>
     <string name="best">Лучшее</string>
     <string name="popular">Популярное</string>
     <string name="random_film">TraVa рекомендует</string>
-    <string name="like">Like</string>
+    <string name="like">Нравится</string>
     <string name="in_theatre">Сейчас в кино</string>
     <string name="info_fr_main">Главная</string>
     <string name="info_fr_fav">Любимое</string>
+
+    <string name="actor_name">Имя</string>
+    <string name="actor_date_of_birth">Дата рождения</string>
+    <string name="actor_place_of_birth">Место рождения</string>
+    <string name="actor_popularity">Популярность</string>
+    <string name="movie_cast">Актёрский состав</string>
+    <string name="movie_overview">О фильме</string>
+    <string name="movie_genre">Жанр</string>
+    <string name="movie_rating">Оценка</string>
+
+    <string name="catalog_language_tag">ru-RU</string>
+    <string name="catalog_year">Год: %1$s</string>
+    <string name="catalog_unavailable">Отсутствует</string>
+    <string name="catalog_not_rated">Нет оценки</string>
+    <string name="catalog_favorites_empty">Ваш список пуст.</string>
 </resources>

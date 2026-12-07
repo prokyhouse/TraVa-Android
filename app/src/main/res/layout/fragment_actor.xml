@@ -37,7 +37,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="?attr/actionBarSize"
                 app:layout_collapseMode="pin"
-                app:title="Test"
+                tools:title="Keanu Reeves"
 
                 />
         </com.google.android.material.appbar.CollapsingToolbarLayout>
@@ -57,7 +57,6 @@
                 android:id="@+id/card_actor_info"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_below="@+id/card_movie_overview"
                 android:layout_centerHorizontal="true"
 
                 android:layout_marginLeft="8dp"
@@ -91,7 +90,7 @@
                             android:layout_height="wrap_content"
                             android:paddingTop="8dp"
                             android:paddingBottom="4dp"
-                            android:text="Имя" />
+                            android:text="@string/actor_name" />
 
                         <TextView
                             android:id="@+id/actor_name_l"
@@ -100,7 +99,7 @@
                             android:layout_height="wrap_content"
                             android:paddingTop="8dp"
                             android:paddingBottom="4dp"
-                            android:text="A plot synopsis (called overview in the api)" />
+                            tools:text="Keanu Reeves" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -115,7 +114,7 @@
                             android:layout_height="wrap_content"
                             android:paddingTop="8dp"
                             android:paddingBottom="4dp"
-                            android:text="День Рождения" />
+                            android:text="@string/actor_date_of_birth" />
 
                         <TextView
                             android:id="@+id/actor_birtday"
@@ -123,7 +122,7 @@
                             android:layout_height="wrap_content"
                             android:paddingTop="8dp"
                             android:paddingBottom="4dp"
-                            android:text="A plot synopsis (called overview in the api)" />
+                            tools:text="1964-09-02" />
 
                     </LinearLayout>
 
@@ -139,7 +138,7 @@
                             android:layout_height="wrap_content"
                             android:paddingTop="8dp"
                             android:paddingBottom="4dp"
-                            android:text="Место Рождения" />
+                            android:text="@string/actor_place_of_birth" />
 
                         <TextView
                             android:id="@+id/actor_place_of_birth"
@@ -147,7 +146,7 @@
                             android:layout_height="wrap_content"
                             android:paddingTop="8dp"
                             android:paddingBottom="4dp"
-                            android:text="A plot synopsis (called overview in the api)" />
+                            tools:text="Beirut, Lebanon" />
 
                     </LinearLayout>
 
@@ -163,7 +162,7 @@
                             android:layout_height="wrap_content"
                             android:paddingTop="8dp"
                             android:paddingBottom="4dp"
-                            android:text="Популярность" />
+                            android:text="@string/actor_popularity" />
 
                         <TextView
                             android:id="@+id/actor_popularity"
@@ -171,7 +170,7 @@
                             android:layout_height="wrap_content"
                             android:paddingTop="8dp"
                             android:paddingBottom="4dp"
-                            android:text="A plot synopsis (called overview in the api)" />
+                            tools:text="12.4" />
 
                     </LinearLayout>
 

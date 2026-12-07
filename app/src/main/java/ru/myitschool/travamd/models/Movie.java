@@ -6,8 +6,14 @@ public class Movie {
     private String cover_url, movieName, movieNameOriginal, movieYear, overview, backdropPath,
             vote_average, genres;
     private long movieId;
+    private final boolean series;
 
     public Movie(String cover_url, String movieName, String movieNameOriginal, String movieYear, long movieId, String overview) {
+        this(cover_url, movieName, movieNameOriginal, movieYear, movieId, overview, false);
+    }
+
+    public Movie(String cover_url, String movieName, String movieNameOriginal, String movieYear, long movieId, String overview, boolean series) {
+        this.series = series;
         this.cover_url = cover_url;
 
         this.movieName = movieName;
@@ -19,6 +25,7 @@ public class Movie {
     }
 
     public Movie(String backdropPath, String vote_average, String genres) {
+        this.series = false;
         this.backdropPath = backdropPath;
         this.vote_average = vote_average;
         this.genres = genres;
@@ -38,6 +45,10 @@ public class Movie {
 
     public String getMovieYear() {
         return movieYear;
+    }
+
+    public boolean isSeries() {
+        return series;
     }
 
     public long getMovieId() {

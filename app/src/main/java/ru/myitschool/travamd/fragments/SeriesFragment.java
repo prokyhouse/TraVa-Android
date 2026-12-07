@@ -10,6 +10,7 @@ import android.widget.ProgressBar;
 
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -81,7 +82,7 @@ public class SeriesFragment extends Fragment {
     //Загрузка страницы
     private void loadMovie() {
         mPage++;
-        new MovieQueryTask().execute(Constants.POPULAR_SERIES_URL, mPage + "");
+        new MovieQueryTask().execute(Networking.buildUrl(getResources(), Constants.POPULAR_SERIES_URL, mPage + ""));
     }
 
     private void showProgressBar() {
@@ -93,7 +94,8 @@ public class SeriesFragment extends Fragment {
     }
 
     @SuppressLint("StaticFieldLeak")
-    private class MovieQueryTask extends AsyncTask<String, Movie, Void> {
+    private class MovieQueryTask extends AsyncTask<URL, Movie, Void> {
+        private final Lifecycle requestLifecycle = getViewLifecycleOwner().getLifecycle();
 
         @Override
         protected void onPreExecute() {
@@ -101,14 +103,8 @@ public class SeriesFragment extends Fragment {
         }
 
         @Override
-        protected Void doInBackground(String... params) {
-            String queryUrl = params[0];
-            String page = null;
-            if (params.length > 1) {
-                page = params[1];
-            }
-
-            URL url = Networking.buildUrl(queryUrl, page);
+        protected Void doInBackground(URL... urls) {
+            URL url = urls[0];
             String coverImage, movieName, movieNameOriginal, movieYear, movieOverview;
             String jsonResult = "";
             long movieId;
@@ -122,11 +118,11 @@ public class SeriesFragment extends Fragment {
                     coverImage = movie.getString("poster_path");
                     movieName = movie.getString("name");
                     movieNameOriginal = movie.getString("original_name");
-                    movieYear = "Год: " + movie.getString("first_air_date").split("-")[0];
+                    movieYear = movie.getString("first_air_date").split("-")[0];
                     movieId = movie.getLong("id");
                     movieOverview = movie.getString("overview");
 
-                    Movie movieQueried = new Movie(coverImage, movieName, movieNameOriginal, movieYear, movieId, movieOverview);
+                    Movie movieQueried = new Movie(coverImage, movieName, movieNameOriginal, movieYear, movieId, movieOverview, true);
                     publishProgress(movieQueried);
                 }
             } catch (Exception e) {
@@ -137,11 +133,13 @@ public class SeriesFragment extends Fragment {
 
         @Override
         protected void onProgressUpdate(Movie... values) {
+            if (requestLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
             mMovieHorizontalAdapter.add(values[0], Database.isMovieExist(getContext(), values[0].getMovieId()));
         }
 
         @Override
         protected void onPostExecute(Void aVoid) {
+            if (requestLifecycle.getCurrentState() == Lifecycle.State.DESTROYED) return;
             hideProgressBar();
             mIsLoading = true;
         }

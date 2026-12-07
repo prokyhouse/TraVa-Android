@@ -53,31 +53,25 @@ public class DescriptionFragment extends Fragment {
 
 
     long movieID = 0;
+    private boolean series;
 
     String jsonResult = "";
     String coverPath = "";
     String actorProfilePath = "";
     String actorID = "";
 
-    //По умолчанию данные содержат сведения об ошибке.
-    String name = Constants.NOT_FOUND;
-    String nameOriginal = Constants.NOT_FOUND;
-    String year = Constants.NOT_FOUND;
-    String overview = Constants.NOT_FOUND;
-    String actor_Name = Constants.NOT_FOUND;
-    String actorCharacter = Constants.NOT_FOUND;
-
-    public static DescriptionFragment newInstance(long movieId, String url, String name, String originalName, String overview, String year) {
+    public static DescriptionFragment newInstance(Movie movie) {
         DescriptionFragment fragment = new DescriptionFragment();
 
         //Передача имеющихся данных между фрагментами для сохранения трафика
         Bundle bundle = new Bundle();
-        bundle.putLong("id", movieId);
-        bundle.putString("cover_path", url);
-        bundle.putString("name", name);
-        bundle.putString("nameOriginal", originalName);
-        bundle.putString("overview", overview);
-        bundle.putString("year", year);
+        bundle.putLong("id", movie.getMovieId());
+        bundle.putBoolean("series", movie.isSeries());
+        bundle.putString("cover_path", movie.getCover_url());
+        bundle.putString("name", movie.getMovieName());
+        bundle.putString("nameOriginal", movie.getMovieNameOriginal());
+        bundle.putString("overview", movie.getMovieOverview());
+        bundle.putString("release_year", movie.getMovieYear());
 
         fragment.setArguments(bundle);
         return fragment;
@@ -94,13 +88,26 @@ public class DescriptionFragment extends Fragment {
         androidx.appcompat.widget.Toolbar toolbar = getActivity().findViewById(R.id.toolbar);
 
 
+        String unavailable = getString(R.string.catalog_unavailable);
+        String name = unavailable;
+        String nameOriginal = unavailable;
+        String overview = unavailable;
+        String releaseDate = unavailable;
         if (bundle != null) {
             movieID = bundle.getLong("id");
+            series = bundle.getBoolean("series");
             coverPath = bundle.getString("cover_path");
-            name = bundle.getString("name");
-            nameOriginal = bundle.getString("nameOriginal");
-            year = bundle.getString("year");
-            overview = bundle.getString("overview");
+            name = bundle.getString("name", unavailable);
+            nameOriginal = bundle.getString("nameOriginal", unavailable);
+            if (bundle.containsKey("release_year")) {
+                releaseDate = Utils.formatYear(getResources(), bundle.getString("release_year"));
+            } else {
+                // Older fragment arguments already contain the year label.
+                String oldLabel = bundle.getString("year", "");
+                String rawYear = oldLabel.substring(oldLabel.indexOf(':') + 1).trim();
+                releaseDate = Utils.formatYear(getResources(), rawYear);
+            }
+            overview = bundle.getString("overview", unavailable);
 
             toolbar.setSubtitle(name);
         }
@@ -142,16 +149,17 @@ public class DescriptionFragment extends Fragment {
 
 
         //Получение детальных данных о выбранном фильме.
-        DescriptionFragment.MovieQueryTask movieAsync = new DescriptionFragment.MovieQueryTask();
+        DescriptionFragment.MovieQueryTask movieAsync = new MovieQueryTask(v);
         //Получение данных об актерах.
-        DescriptionFragment.ActorQueryTask actorAsync = new DescriptionFragment.ActorQueryTask();
+        DescriptionFragment.ActorQueryTask actorAsync = new ActorQueryTask(v);
         //Получение данных рекомендуемых фильмов.
-        DescriptionFragment.MovieRecQueryTask movieRecAsync = new DescriptionFragment.MovieRecQueryTask();
+        DescriptionFragment.MovieRecQueryTask movieRecAsync = new MovieRecQueryTask(v);
 
         //Все необходимые URL находятся в классе Constants.
-        movieAsync.execute(Constants.BASE_URL + movieID);
-        actorAsync.execute(Constants.BASE_URL + movieID + "/credits");
-        movieRecAsync.execute(Constants.BASE_URL + movieID + "/recommendations");
+        String detailsUrl = (series ? Constants.TV_URL : Constants.BASE_URL) + movieID;
+        movieAsync.execute(Networking.buildUrl(getResources(), detailsUrl));
+        actorAsync.execute(Networking.buildUrl(getResources(), detailsUrl + "/credits"));
+        movieRecAsync.execute(Networking.buildUrl(getResources(), detailsUrl + "/recommendations"));
 
         //Заполнение полей.
         Glide.with(getContext())
@@ -164,24 +172,31 @@ public class DescriptionFragment extends Fragment {
         movieTitle.setText(name);
         movieOriginalTitle.setText(nameOriginal);
 
-        String releaseDate = year;
         movieReleaseDate.setText(releaseDate);
 
         //Если поле не содержит информации, оно скрывается.
-        if (overview.equals("")) {
-            cardOverview.setVisibility(View.GONE);
-        } else {
-            movieOverview.setText(overview);
-        }
+        showOverview(overview);
 
         return v;
     }
 
 
+    private void showOverview(String overview) {
+        cardOverview.setVisibility(overview.isEmpty() ? View.GONE : View.VISIBLE);
+        movieOverview.setText(overview);
+    }
+
     @SuppressLint("StaticFieldLeak")
-    public class MovieQueryTask extends AsyncTask<String, Movie, Void> {
+    private class MovieQueryTask extends AsyncTask<URL, Movie, Void> {
+        private final View targetView;
+
+        MovieQueryTask(View targetView) {
+            this.targetView = targetView;
+        }
+
 
         String backdrop_path, vote_average;
+        String localizedTitle, localizedOriginalTitle, localizedOverview;
         JSONArray genresArray;
         String genres = "";
 
@@ -191,17 +206,21 @@ public class DescriptionFragment extends Fragment {
         }
 
         @Override
-        protected Void doInBackground(String... params) {
+        protected Void doInBackground(URL... urls) {
 
-            String queryUrl = params[0];
-            URL url = Networking.buildUrl(queryUrl);
+            URL url = urls[0];
             String jsonResult = "";
 
             try {
                 jsonResult = Networking.getJson(url);
                 JSONObject json = new JSONObject(jsonResult);
+                String titleKey = series ? "name" : "title";
+                String originalKey = series ? "original_name" : "original_title";
+                localizedTitle = Utils.optionalText(json, titleKey, null);
+                localizedOriginalTitle = Utils.optionalText(json, originalKey, null);
+                localizedOverview = Utils.optionalText(json, "overview", null);
                 backdrop_path = json.getString("backdrop_path");
-                vote_average = json.getString("vote_average");
+                vote_average = Utils.optionalText(json, "vote_average", null);
                 genresArray = json.getJSONArray("genres");
 
                 for (int i = 0; i < genresArray.length(); i++) {
@@ -210,8 +229,7 @@ public class DescriptionFragment extends Fragment {
 
             } catch (IOException e) {
                 e.printStackTrace();
-                genres = Constants.NOT_FOUND;
-                vote_average = Constants.NOT_RATED;
+                genres = null;
 
             } catch (JSONException e) {
                 e.printStackTrace();
@@ -228,6 +246,17 @@ public class DescriptionFragment extends Fragment {
         @Override
         protected void onPostExecute(Void aVoid) {
 
+            if (getView() != targetView) return;
+            if (localizedTitle != null && !localizedTitle.isEmpty()) {
+                movieTitle.setText(localizedTitle);
+                if (isVisible()) {
+                    androidx.appcompat.widget.Toolbar toolbar = requireActivity().findViewById(R.id.toolbar);
+                    toolbar.setSubtitle(localizedTitle);
+                }
+            }
+            if (localizedOriginalTitle != null) movieOriginalTitle.setText(localizedOriginalTitle);
+            if (localizedOverview != null) showOverview(localizedOverview);
+
             //Если в JSON не содержалось информации о задней картинке, она заменяется постером.
             try {
                 if (backdrop_path.equals("null")) {
@@ -242,16 +271,23 @@ public class DescriptionFragment extends Fragment {
                 e.printStackTrace();
             }
             //Заполнение полей.
-            movieGenres.setText(genres);
-            movieAverage.setText(vote_average);
-            movieRating.setText(vote_average);
+            movieGenres.setText(genres == null || genres.isEmpty() ? getString(R.string.catalog_unavailable) : genres);
+            String rating = vote_average == null ? getString(R.string.catalog_not_rated) : vote_average;
+            movieAverage.setText(rating);
+            movieRating.setText(rating);
 
         }
 
     }
 
     @SuppressLint("StaticFieldLeak")
-    public class ActorQueryTask extends AsyncTask<String, Actor, Void> {
+    private class ActorQueryTask extends AsyncTask<URL, Actor, Void> {
+        private final View targetView;
+
+        ActorQueryTask(View targetView) {
+            this.targetView = targetView;
+        }
+
 
         @Override
         protected void onPreExecute() {
@@ -259,10 +295,9 @@ public class DescriptionFragment extends Fragment {
         }
 
         @Override
-        protected Void doInBackground(String... params) {
+        protected Void doInBackground(URL... urls) {
 
-            String queryUrl = params[0];
-            URL url = Networking.buildUrl(queryUrl);
+            URL url = urls[0];
 
 
             try {
@@ -272,12 +307,12 @@ public class DescriptionFragment extends Fragment {
                 JSONArray items = json.getJSONArray("cast");
 
                 for (int i = 0; i < items.length() - 1; i++) {
-                    actor_Name = items.getJSONObject(i).getString("name");
+                    String actorName = items.getJSONObject(i).getString("name");
                     actorProfilePath = items.getJSONObject(i).getString("profile_path");
-                    actorCharacter = items.getJSONObject(i).getString("character");
+                    String actorCharacter = items.getJSONObject(i).getString("character");
                     actorID = items.getJSONObject(i).getString("id");
 
-                    Actor actorQueried = new Actor(actorID, actor_Name, actorCharacter, actorProfilePath);
+                    Actor actorQueried = new Actor(actorID, actorName, actorCharacter, actorProfilePath);
                     publishProgress(actorQueried);
                 }
             } catch (Exception e) {
@@ -292,6 +327,7 @@ public class DescriptionFragment extends Fragment {
         @Override
         protected void onProgressUpdate(Actor... values) {
 
+            if (getView() != targetView) return;
             actorList.add(values[0]);
             recyclerViewActor.getAdapter().notifyDataSetChanged();
 
@@ -304,7 +340,13 @@ public class DescriptionFragment extends Fragment {
 
     }
 
-    public class MovieRecQueryTask extends AsyncTask<String, Movie, Void> {
+    private class MovieRecQueryTask extends AsyncTask<URL, Movie, Void> {
+        private final View targetView;
+
+        MovieRecQueryTask(View targetView) {
+            this.targetView = targetView;
+        }
+
 
         @Override
         protected void onPreExecute() {
@@ -312,15 +354,9 @@ public class DescriptionFragment extends Fragment {
         }
 
         @Override
-        protected Void doInBackground(String... params) {
+        protected Void doInBackground(URL... urls) {
 
-            String queryUrl = params[0];
-            String page = null;
-            if (params.length > 1) {
-                page = params[1];
-            }
-
-            URL url = Networking.buildUrl(queryUrl, page);
+            URL url = urls[0];
             String coverImage, movieName, movieNameOriginal, movieYear, movieOverview;
             String jsonResult;
             long movieId;
@@ -332,13 +368,13 @@ public class DescriptionFragment extends Fragment {
                 for (int i = 0; i < resultArray.length(); i++) {
                     JSONObject movie = resultArray.getJSONObject(i);
                     coverImage = movie.getString("poster_path");
-                    movieName = movie.getString("title");
-                    movieNameOriginal = movie.getString("original_title");
-                    movieYear = "Год: " + movie.getString("release_date").split("-")[0];
+                    movieName = movie.getString(series ? "name" : "title");
+                    movieNameOriginal = movie.getString(series ? "original_name" : "original_title");
+                    movieYear = movie.getString(series ? "first_air_date" : "release_date").split("-")[0];
                     movieId = movie.getLong("id");
                     movieOverview = movie.getString("overview");
 
-                    Movie movieQueried = new Movie(coverImage, movieName, movieNameOriginal, movieYear, movieId, movieOverview);
+                    Movie movieQueried = new Movie(coverImage, movieName, movieNameOriginal, movieYear, movieId, movieOverview, series);
                     publishProgress(movieQueried);
                 }
 
@@ -351,6 +387,7 @@ public class DescriptionFragment extends Fragment {
 
         @Override
         protected void onProgressUpdate(Movie... values) {
+            if (getView() != targetView) return;
             movieList.add(values[0]);
             mMovieAdapter.notifyDataSetChanged();
         }

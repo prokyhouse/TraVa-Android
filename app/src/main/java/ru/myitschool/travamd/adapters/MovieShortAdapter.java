@@ -19,6 +19,7 @@ import ru.myitschool.travamd.callbacks.OnChangeFragmentListener;
 import ru.myitschool.travamd.fragments.DescriptionFragment;
 import ru.myitschool.travamd.models.Movie;
 import ru.myitschool.travamd.utils.Constants;
+import ru.myitschool.travamd.utils.Utils;
 
 public class MovieShortAdapter extends RecyclerView.Adapter<MovieShortAdapter.MovieViewHolder> {
     private final OnChangeFragmentListener mChangeFragmentListener;
@@ -72,7 +73,7 @@ public class MovieShortAdapter extends RecyclerView.Adapter<MovieShortAdapter.Mo
             //Заполнение элементов + обработка
             name.setText(movie.getMovieName());
             originalName.setText(movie.getMovieNameOriginal());
-            year.setText(movie.getMovieYear());
+            year.setText(Utils.formatYear(itemView.getResources(), movie.getMovieYear()));
 
             int width = itemView.getResources().getDimensionPixelSize(R.dimen.imageview_width);
             int height = itemView.getResources().getDimensionPixelSize(R.dimen.imageview_height);
@@ -85,10 +86,7 @@ public class MovieShortAdapter extends RecyclerView.Adapter<MovieShortAdapter.Mo
                     .into(image);
 
             card.setOnClickListener(v -> {
-                DescriptionFragment fragment = DescriptionFragment.newInstance(
-                        movie.getMovieId(), movie.getCover_url(),
-                        movie.getMovieName(), movie.getMovieNameOriginal(),
-                        movie.getMovieOverview(),movie.getMovieYear());
+                DescriptionFragment fragment = DescriptionFragment.newInstance(movie);
 
                 mChangeFragmentListener.onChange(fragment);
             });

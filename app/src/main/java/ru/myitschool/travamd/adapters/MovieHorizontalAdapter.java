@@ -94,10 +94,7 @@ public class MovieHorizontalAdapter extends RecyclerView.Adapter<MovieHorizontal
                     .into(image);
             //Обработка нажатия на карточку
             card.setOnClickListener(v -> {
-                DescriptionFragment fragment = DescriptionFragment.newInstance(
-                        movie.getMovieId(), movie.getCover_url(),
-                        movie.getMovieName(), movie.getMovieNameOriginal(),
-                        movie.getMovieOverview(), movie.getMovieYear());
+                DescriptionFragment fragment = DescriptionFragment.newInstance(movie);
 
                 mChangeFragmentListener.onChange(fragment);
             });
